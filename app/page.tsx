@@ -1,65 +1,186 @@
-import Image from "next/image";
+"use client";
 
-export default function Home() {
+import { useState } from "react";
+
+export default function SimpleRoulette() {
+  const [total, setTotal] = useState("");
+  const [numbers, setNumbers] = useState<number[]>([]);
+  const [rotation, setRotation] = useState(0);
+  const [isSpinning, setIsSpinning] = useState(false);
+  const [deleteValue, setDeleteValue] = useState("");
+
+  const start = () => {
+    const n = Number(total);
+    if (n < 2 || n > 200) {
+      alert("Ingresá un número entre 2 y 200");
+      return;
+    }
+    setNumbers(Array.from({ length: n }, (_, i) => i + 1));
+    setRotation(0);
+  };
+
+  const spin = () => {
+    if (isSpinning || numbers.length === 0) return;
+
+    const index = Math.floor(Math.random() * numbers.length);
+    const anglePer = 360 / numbers.length;
+    const target = anglePer * index + anglePer / 2;
+
+    const finalRot = rotation + 5 * 360 - target;
+
+    setIsSpinning(true);
+    setRotation(finalRot);
+
+    setTimeout(() => {
+      setIsSpinning(false);
+    }, 5000);
+  };
+
+  const removeNumber = () => {
+    const n = Number(deleteValue);
+    if (!numbers.includes(n)) {
+      alert("Ese número no existe");
+      return;
+    }
+    setNumbers(numbers.filter((x) => x !== n));
+    setDeleteValue("");
+  };
+
+  // 🎨 Colores pastel
+  const pastelColors = [
+    "#FFB3BA", "#FFDFBA", "#FFFFBA", "#BAFFC9", "#BAE1FF",
+    "#E3BAFF", "#FFD6E8", "#D6FFD3", "#FFF2BA", "#BAD9FF"
+  ];
+
+  const renderSegments = () => {
+    if (numbers.length === 0) return null;
+
+    const anglePer = 360 / numbers.length;
+    const radius = 250; // 🔥 Más grande
+    const cx = 250;
+    const cy = 250;
+
+    return numbers.map((num, i) => {
+      const start = i * anglePer;
+      const end = start + anglePer;
+
+      const a = (deg: number) => {
+        const r = (deg - 90) * (Math.PI / 180);
+        return {
+          x: cx + radius * Math.cos(r),
+          y: cy + radius * Math.sin(r),
+        };
+      };
+
+      const p1 = a(start);
+      const p2 = a(end);
+
+      const path = `
+        M ${cx} ${cy}
+        L ${p1.x} ${p1.y}
+        A ${radius} ${radius} 0 0 1 ${p2.x} ${p2.y}
+        Z
+      `;
+
+      const textAngle = start + anglePer / 2;
+      const tr = (textAngle - 90) * (Math.PI / 180);
+
+      const tx = cx + radius * 0.60 * Math.cos(tr);
+      const ty = cy + radius * 0.60 * Math.sin(tr);
+
+      return (
+        <g key={num}>
+          <path
+            d={path}
+            fill={pastelColors[i % pastelColors.length]}
+            stroke="#333"
+          />
+
+          <text
+            x={tx}
+            y={ty}
+            textAnchor="middle"
+            fontSize={numbers.length > 40 ? 14 : 24}  // 🔥 Números más grandes
+            fill="#000"
+            transform={`rotate(${textAngle}, ${tx}, ${ty})`}
+          >
+            {num}
+          </text>
+        </g>
+      );
+    });
+  };
+
   return (
-    <div className="flex min-h-screen items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex min-h-screen w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the page.tsx file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
-        </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
+    <div className="p-6 flex flex-col items-center gap-6 bg-white text-black min-h-screen">
+
+      <h1 className="text-3xl font-bold">Ruleta</h1>
+
+      {/* Inicio */}
+      {numbers.length === 0 && (
+        <div className="flex gap-3">
+          <input
+            type="number"
+            value={total}
+            onChange={(e) => setTotal(e.target.value)}
+            placeholder="Cantidad"
+            className="border p-2 rounded text-black placeholder-gray-700 bg-white"
+          />
+          <button
+            onClick={start}
+            className="bg-blue-600 text-white px-4 py-2 rounded"
           >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={16}
+            Iniciar
+          </button>
+        </div>
+      )}
+
+      {numbers.length > 0 && (
+        <>
+          {/* Triángulo indicador corregido */}
+          <svg width="50" height="50">
+            <polygon points="25,45 5,5 45,5" fill="red" />
+          </svg>
+
+          {/* 🔥 Ruleta más grande */}
+          <svg
+            viewBox="0 0 500 500"
+            className="w-[450px] h-[450px] rounded-full shadow-lg"
+            style={{
+              transform: `rotate(${rotation}deg)`,
+              transition: isSpinning ? "transform 5s ease-out" : "none",
+            }}
+          >
+            {renderSegments()}
+            <circle cx="250" cy="250" r="70" fill="#555" />
+          </svg>
+
+          <button
+            onClick={spin}
+            disabled={isSpinning}
+            className="bg-green-600 text-white px-5 py-2 rounded font-bold"
+          >
+            Girar
+          </button>
+
+          {/* eliminar */}
+          <div className="flex gap-3">
+            <input
+              type="number"
+              value={deleteValue}
+              onChange={(e) => setDeleteValue(e.target.value)}
+              placeholder="Número"
+              className="border p-2 rounded text-black placeholder-gray-700 bg-white"
             />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
-      </main>
+            <button
+              onClick={removeNumber}
+              className="bg-red-600 text-white px-4 py-2 rounded"
+            >
+              Eliminar
+            </button>
+          </div>
+        </>
+      )}
     </div>
   );
 }
